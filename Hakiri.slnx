@@ -1,0 +1,14 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Hakiri.Abstractions/Hakiri.Abstractions.csproj" />
+    <Project Path="src/Hakiri.Diagnostics/Hakiri.Diagnostics.csproj" />
+    <Project Path="src/Hakiri.Provider.OpenAiCompatible/Hakiri.Provider.OpenAiCompatible.csproj" />
+    <Project Path="src/Hakiri.Runtime.ClaudeCode/Hakiri.Runtime.ClaudeCode.csproj" />
+    <Project Path="src/Hakiri.Runtime.OpenCode/Hakiri.Runtime.OpenCode.csproj" />
+    <Project Path="src/Hakiri.Runtime.Process/Hakiri.Runtime.Process.csproj" />
+    <Project Path="src/Hakiri.Scripted/Hakiri.Scripted.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Hakiri.Tests/Hakiri.Tests.csproj" />
+  </Folder>
+</Solution>

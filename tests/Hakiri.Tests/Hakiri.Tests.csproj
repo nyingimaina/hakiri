@@ -26,6 +26,7 @@
     <ProjectReference Include="..\..\src\Hakiri.Runtime.ClaudeCode\Hakiri.Runtime.ClaudeCode.csproj" />
     <ProjectReference Include="..\..\src\Hakiri.Diagnostics\Hakiri.Diagnostics.csproj" />
     <ProjectReference Include="..\..\src\Hakiri.Runtime.Process\Hakiri.Runtime.Process.csproj" />
+    <ProjectReference Include="..\..\src\Hakiri.Toolkit\Hakiri.Toolkit.csproj" />
   </ItemGroup>
 
 </Project>

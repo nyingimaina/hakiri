@@ -1,0 +1,17 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Hakiri.Abstractions\Hakiri.Abstractions.csproj" />
+    <ProjectReference Include="..\Hakiri.Runtime.Process\Hakiri.Runtime.Process.csproj" />
+    <ProjectReference Include="..\Hakiri.Runtime.OpenCode\Hakiri.Runtime.OpenCode.csproj" />
+    <ProjectReference Include="..\Hakiri.Runtime.ClaudeCode\Hakiri.Runtime.ClaudeCode.csproj" />
+    <ProjectReference Include="..\Hakiri.Provider.OpenAiCompatible\Hakiri.Provider.OpenAiCompatible.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+</Project>

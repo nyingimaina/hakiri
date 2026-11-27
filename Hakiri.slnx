@@ -7,6 +7,7 @@
     <Project Path="src/Hakiri.Runtime.OpenCode/Hakiri.Runtime.OpenCode.csproj" />
     <Project Path="src/Hakiri.Runtime.Process/Hakiri.Runtime.Process.csproj" />
     <Project Path="src/Hakiri.Scripted/Hakiri.Scripted.csproj" />
+    <Project Path="src/Hakiri.Toolkit/Hakiri.Toolkit.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Hakiri.Tests/Hakiri.Tests.csproj" />

@@ -37,8 +37,23 @@ Those belong to the consuming application.
 | `Hakiri.Provider.OpenAiCompatible` | HTTP chat-completions provider |
 | `Hakiri.Runtime.OpenCode` | Headless opencode adapter |
 | `Hakiri.Runtime.ClaudeCode` | Headless Claude Code adapter |
+| `Hakiri.Runtime.Process` | Cancellation-safe CLI process runner shared by adapters |
 | `Hakiri.Toolkit` | Zero-config tool catalog, detection, install/auth guidance, installer |
 | `Hakiri.Diagnostics` | Redacted transcripts, usage summaries and diagnostics |
+
+## Documentation
+
+- [Documentation index](docs/index.md)
+- [Getting started](docs/getting-started.md)
+- [Tools and zero-config setup](docs/tools.md)
+- [Configuration](docs/configuration.md)
+- [Architecture and contract](docs/architecture.md)
+- [Security](docs/security.md)
+- [Writing an adapter](docs/writing-an-adapter.md)
+- [Consumers: ShipRight, Tinkerdeck and DevTeam](docs/consumers.md)
+- [Migrating from DevTeam](docs/migration-from-devteam.md)
+- [Diagnostics](docs/diagnostics.md)
+- [FAQ](docs/faq.md)
 
 ## Quick start
 

@@ -21,7 +21,7 @@ public sealed class GeminiRuntime : ProcessAiRuntime
         CanEditFiles = false,
         CanRunCommands = false,
         ReportsUsage = true,
-        CanStream = false,
+        CanStream = true,
     };
 
     protected override IReadOnlyList<string> BuildArgs(AiTask task, string prompt, string workingDirectory)
@@ -35,6 +35,41 @@ public sealed class GeminiRuntime : ProcessAiRuntime
         return args;
     }
 
+    public override IEnumerable<AiEvent> EventsFromLine(string line)
+    {
+        var events = new List<AiEvent>();
+        line = line.Trim();
+        if (!line.StartsWith('{')) return events;
+        try
+        {
+            using var doc = JsonDocument.Parse(line);
+            var root = doc.RootElement;
+            var type = root.TryGetProperty("type", out var typeNode) ? typeNode.GetString() ?? string.Empty : string.Empty;
+
+            if (type is "text" or "content" or "message")
+            {
+                var said = ReadString(root, "text") ?? ReadString(root, "content") ?? ReadString(root, "response");
+                if (said is { Length: > 0 }) events.Add(new AiTextDelta(said));
+            }
+            else if (type is "thought" or "reasoning")
+            {
+                var thought = ReadString(root, "text") ?? ReadString(root, "content");
+                if (thought is { Length: > 0 }) events.Add(new AiThinking(thought));
+            }
+            else if (type is "tool_call" or "function_call" or "tool_use")
+            {
+                var id = ReadString(root, "id") ?? ReadString(root, "call_id") ?? string.Empty;
+                var name = ReadString(root, "name") ?? "tool";
+                var input = root.TryGetProperty("args", out var args) ? args.GetRawText()
+                    : root.TryGetProperty("arguments", out var arguments) ? arguments.GetRawText()
+                    : "{}";
+                events.Add(new AiToolStarted(id, name, input));
+            }
+        }
+        catch (JsonException) { /* a log line or a partial event */ }
+        return events;
+    }
+
     protected override AiResult Parse(AiTask task, ProcessRunResult result, TimeSpan duration) =>
         ParseOutput(result.StdOut, result.ExitCode, duration, task.ResponseFormat);
 
@@ -44,35 +79,31 @@ public sealed class GeminiRuntime : ProcessAiRuntime
             return AiResult.Fail(AiErrorCode.ProviderError, $"Gemini exited with code {exitCode}.");
 
         var text = stdout.Trim();
-        AiUsage usage = AiUsage.Empty;
+        var usage = AiUsage.Empty;
         string? session = null;
         string? model = null;
 
-        try
+        var parsed = false;
+        if (TryParseObject(stdout, out var single))
         {
-            using var doc = JsonDocument.Parse(stdout);
-            var root = doc.RootElement;
-            if (root.ValueKind == JsonValueKind.Object)
-            {
-                text = ReadString(root, "response")
-                       ?? ReadString(root, "text")
-                       ?? ReadString(root, "content")
-                       ?? text;
-                session = ReadString(root, "session_id") ?? ReadString(root, "sessionId");
-                model = ReadString(root, "model");
-
-                if (root.TryGetProperty("stats", out var stats) && stats.ValueKind == JsonValueKind.Object)
-                    usage = ReadUsage(stats);
-                else if (root.TryGetProperty("usageMetadata", out var metadata) && metadata.ValueKind == JsonValueKind.Object)
-                    usage = new AiUsage(
-                        ReadInt(metadata, "promptTokenCount"),
-                        ReadInt(metadata, "candidatesTokenCount"),
-                        ReadInt(metadata, "cachedContentTokenCount"),
-                        null,
-                        1);
-            }
+            parsed = true;
+            Apply(single, ref text, ref usage, ref session, ref model);
         }
-        catch (JsonException) { /* plain text fallback */ }
+        else
+        {
+            var lastText = string.Empty;
+            foreach (var raw in stdout.Split('\n'))
+            {
+                if (!TryParseObject(raw, out var line)) continue;
+                parsed = true;
+                var candidate = string.Empty;
+                Apply(line, ref candidate, ref usage, ref session, ref model);
+                if (candidate.Length > 0) lastText = candidate;
+            }
+            if (lastText.Length > 0) text = lastText;
+        }
+
+        if (!parsed) text = stdout.Trim();
 
         return new AiResult
         {
@@ -84,6 +115,41 @@ public sealed class GeminiRuntime : ProcessAiRuntime
             Duration = duration,
             Models = string.IsNullOrWhiteSpace(model) ? [] : [model],
         };
+    }
+
+    private static void Apply(JsonElement root, ref string text, ref AiUsage usage, ref string? session, ref string? model)
+    {
+        if (root.ValueKind != JsonValueKind.Object) return;
+
+        var candidate = ReadString(root, "response") ?? ReadString(root, "text") ?? ReadString(root, "content");
+        if (candidate is { Length: > 0 }) text = candidate;
+
+        session ??= ReadString(root, "session_id") ?? ReadString(root, "sessionId");
+        model ??= ReadString(root, "model");
+
+        if (root.TryGetProperty("stats", out var stats) && stats.ValueKind == JsonValueKind.Object)
+            usage = ReadUsage(stats);
+        else if (root.TryGetProperty("usageMetadata", out var metadata) && metadata.ValueKind == JsonValueKind.Object)
+            usage = new AiUsage(
+                ReadInt(metadata, "promptTokenCount"),
+                ReadInt(metadata, "candidatesTokenCount"),
+                ReadInt(metadata, "cachedContentTokenCount"),
+                null,
+                1);
+    }
+
+    private static bool TryParseObject(string value, out JsonElement root)
+    {
+        root = default;
+        var trimmed = value.Trim();
+        if (!trimmed.StartsWith('{')) return false;
+        try
+        {
+            using var doc = JsonDocument.Parse(trimmed);
+            root = doc.RootElement.Clone();
+            return true;
+        }
+        catch (JsonException) { return false; }
     }
 
     private static string? ReadString(JsonElement element, string name) =>
@@ -121,12 +187,12 @@ public sealed class GeminiRuntime : ProcessAiRuntime
             CanEditFiles = false,
             CanRunCommands = false,
             ReportsUsage = true,
-            CanStream = false,
+            CanStream = true,
         },
         options => new GeminiRuntime(new ProcessRuntimeOptions
         {
             Command = options.Get("command", "gemini"),
-            Args = ParseArgs(options.Get("args"), ["--prompt", "{prompt}", "--output-format", "json", "--approval-mode", "plan"]),
+            Args = ParseArgs(options.Get("args"), ["--prompt", "{prompt}", "--output-format", "stream-json", "--approval-mode", "plan"]),
             MaxPromptChars = options.GetInt("maxPromptChars", 120_000),
             MaxOutputChars = options.GetInt("maxOutputChars", 2_000_000),
         }),

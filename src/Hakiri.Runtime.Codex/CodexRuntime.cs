@@ -22,7 +22,7 @@ public sealed class CodexRuntime : ProcessAiRuntime
         CanEditFiles = false,
         CanRunCommands = false,
         ReportsUsage = true,
-        CanStream = false,
+        CanStream = true,
     };
 
     protected override IReadOnlyList<string> BuildArgs(AiTask task, string prompt, string workingDirectory)
@@ -34,6 +34,48 @@ public sealed class CodexRuntime : ProcessAiRuntime
         if (!string.IsNullOrWhiteSpace(task.Model) && !args.Contains("-m"))
             args.AddRange(["-m", task.Model]);
         return args;
+    }
+
+    public override IEnumerable<AiEvent> EventsFromLine(string line)
+    {
+        var events = new List<AiEvent>();
+        line = line.Trim();
+        if (!line.StartsWith('{')) return events;
+        try
+        {
+            using var doc = JsonDocument.Parse(line);
+            var root = doc.RootElement;
+            var type = root.TryGetProperty("type", out var typeNode) ? typeNode.GetString() ?? string.Empty : string.Empty;
+
+            if (root.TryGetProperty("item", out var item) && item.ValueKind == JsonValueKind.Object)
+            {
+                var itemType = item.TryGetProperty("type", out var itemTypeNode) ? itemTypeNode.GetString() ?? string.Empty : string.Empty;
+                var itemText = ReadString(item, "text") ?? ReadString(item, "content");
+                if (itemText is { Length: > 0 } && itemType is "agent_message" or "message" or "assistant_message")
+                    events.Add(new AiTextDelta(itemText));
+                else if (itemText is { Length: > 0 } && itemType is "reasoning" or "thought")
+                    events.Add(new AiThinking(itemText));
+                else if (itemType is "tool_call" or "function_call" or "tool_use")
+                {
+                    var id = ReadString(item, "id") ?? ReadString(item, "call_id") ?? string.Empty;
+                    var name = ReadString(item, "name") ?? "tool";
+                    var input = item.TryGetProperty("arguments", out var args) ? args.GetRawText() : "{}";
+                    events.Add(new AiToolStarted(id, name, input));
+                }
+            }
+            else if (type is "agent_message" or "message")
+            {
+                var said = ReadString(root, "text") ?? ReadString(root, "content");
+                if (said is { Length: > 0 }) events.Add(new AiTextDelta(said));
+            }
+            else if (type is "reasoning" or "thought")
+            {
+                var thought = ReadString(root, "text") ?? ReadString(root, "content");
+                if (thought is { Length: > 0 }) events.Add(new AiThinking(thought));
+            }
+        }
+        catch (JsonException) { /* a log line or a partial event */ }
+        return events;
     }
 
     protected override AiResult Parse(AiTask task, ProcessRunResult result, TimeSpan duration) =>
@@ -136,7 +178,7 @@ public sealed class CodexRuntime : ProcessAiRuntime
             CanEditFiles = false,
             CanRunCommands = false,
             ReportsUsage = true,
-            CanStream = false,
+            CanStream = true,
         },
         options => new CodexRuntime(new ProcessRuntimeOptions
         {

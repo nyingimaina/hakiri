@@ -24,8 +24,8 @@ Yes. Set `OPENAI_API_KEY` or configure `Hakiri.Provider.OpenAiCompatible` with a
 
 ### Does it support streaming?
 
-Yes for the OpenAI-compatible provider: it reads SSE deltas and the final usage chunk. CLI adapters currently
-return the final result; token-level CLI streaming is the next adapter upgrade.
+Yes. The OpenAI-compatible provider reads SSE text deltas and the final usage chunk. The CLI adapters read their
+own JSON event lines and stream text, reasoning and tool events. A CLI that emits plain text streams line-by-line.
 
 ### Can I add a tool?
 

@@ -24,7 +24,7 @@ public sealed class OpenCodeRuntime : ProcessAiRuntime
         CanResumeSession = true,
         ReportsUsage = true,
         ReportsCost = true,
-        CanStream = false,
+        CanStream = true,
         ListsModels = true,
     };
 
@@ -37,6 +37,45 @@ public sealed class OpenCodeRuntime : ProcessAiRuntime
         var model = task.Model ?? task.Metadata.GetValueOrDefault("model");
         if (!string.IsNullOrWhiteSpace(model) && !args.Contains("-m")) args.AddRange(["-m", model]);
         return args;
+    }
+
+    public override IEnumerable<AiEvent> EventsFromLine(string line)
+    {
+        var events = new List<AiEvent>();
+        line = line.Trim();
+        if (!line.StartsWith('{')) return events;
+        try
+        {
+            using var doc = JsonDocument.Parse(line);
+            var root = doc.RootElement;
+            var type = root.TryGetProperty("type", out var typeNode) ? typeNode.GetString() : null;
+            if (!root.TryGetProperty("part", out var part) || part.ValueKind != JsonValueKind.Object) return events;
+
+            switch (type)
+            {
+                case "text" when part.TryGetProperty("text", out var text) && text.GetString() is { Length: > 0 } said:
+                    events.Add(new AiTextDelta(said));
+                    break;
+                case "reasoning" when part.TryGetProperty("text", out var reasoning) && reasoning.GetString() is { Length: > 0 } thought:
+                    events.Add(new AiThinking(thought));
+                    break;
+                case "tool_use" when part.TryGetProperty("tool", out var tool):
+                    var id = part.TryGetProperty("callID", out var call) ? call.GetString() ?? string.Empty
+                        : part.TryGetProperty("id", out var idNode) ? idNode.GetString() ?? string.Empty : string.Empty;
+                    var input = part.TryGetProperty("state", out var state) && state.TryGetProperty("input", out var inputNode)
+                        ? inputNode.GetRawText()
+                        : "{}";
+                    events.Add(new AiToolStarted(id, tool.GetString() ?? "tool", input));
+                    break;
+                case "tool_result":
+                    var resultId = part.TryGetProperty("callID", out var resultCall) ? resultCall.GetString() ?? string.Empty : string.Empty;
+                    var failed = part.TryGetProperty("isError", out var isError) && isError.ValueKind == JsonValueKind.True;
+                    events.Add(new AiToolFinished(resultId, !failed, null));
+                    break;
+            }
+        }
+        catch (JsonException) { /* a log line or a partial event */ }
+        return events;
     }
 
     protected override AiResult Parse(AiTask task, ProcessRunResult result, TimeSpan duration)
@@ -130,7 +169,7 @@ public sealed class OpenCodeRuntime : ProcessAiRuntime
             CanResumeSession = true,
             ReportsUsage = true,
             ReportsCost = true,
-            CanStream = false,
+            CanStream = true,
             ListsModels = true,
         },
         options => new OpenCodeRuntime(FromOptions(options)),

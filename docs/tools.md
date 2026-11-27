@@ -160,7 +160,8 @@ A step that does not match the current OS is filtered out before it reaches the 
 
 ## Current v1 limits
 
-- Claude Code, opencode, Codex and Gemini have dedicated adapters.
+- Claude Code, opencode, Codex and Gemini have dedicated adapters and stream line-level text, reasoning and tool
+  events where their CLI emits structured events.
 - OpenAI-compatible streams SSE text deltas and the final usage chunk.
-- CLI adapters currently return the final result; token-level CLI streaming is the next adapter upgrade.
+- A CLI that emits plain text still streams line-by-line, but cannot provide reasoning or tool events.
 - Ollama uses its OpenAI-compatible endpoint.

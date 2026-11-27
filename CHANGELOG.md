@@ -11,13 +11,14 @@ semantic versioning.
   usage chunk.
 - `Hakiri.Runtime.Codex`: dedicated headless OpenAI Codex CLI adapter, read-only sandbox by default.
 - `Hakiri.Runtime.Gemini`: dedicated headless Gemini CLI adapter, plan approval by default.
+- Line-level streaming for CLI adapters: text, reasoning and tool events where the CLI emits structured events.
 - The toolkit now uses the dedicated Codex and Gemini adapters.
 - 30 contract, toolkit and adapter tests.
 - Standalone, application-agnostic documentation; no host application names or assumptions.
 
 ### Known limits
 
-- CLI adapters return the final result; token-level CLI streaming is the next adapter upgrade.
+- CLI streaming depends on the CLI's own event format; a plain-text CLI yields line events.
 - Ollama uses its OpenAI-compatible endpoint.
 - The packages are not yet published to NuGet.
 

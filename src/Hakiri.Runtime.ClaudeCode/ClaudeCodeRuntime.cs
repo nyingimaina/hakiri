@@ -23,7 +23,7 @@ public sealed class ClaudeCodeRuntime : ProcessAiRuntime
         CanResumeSession = true,
         ReportsUsage = true,
         ReportsCost = true,
-        CanStream = false,
+        CanStream = true,
         ListsModels = true,
     };
 
@@ -36,6 +36,54 @@ public sealed class ClaudeCodeRuntime : ProcessAiRuntime
         var model = task.Model ?? task.Metadata.GetValueOrDefault("model");
         if (!string.IsNullOrWhiteSpace(model) && !args.Contains("--model")) args.AddRange(["--model", model]);
         return args;
+    }
+
+    public override IEnumerable<AiEvent> EventsFromLine(string line)
+    {
+        var events = new List<AiEvent>();
+        line = line.Trim();
+        if (!line.StartsWith('{')) return events;
+        try
+        {
+            using var doc = JsonDocument.Parse(line);
+            var root = doc.RootElement;
+            var type = root.TryGetProperty("type", out var typeNode) ? typeNode.GetString() : null;
+
+            if (type == "assistant" && root.TryGetProperty("message", out var message)
+                && message.TryGetProperty("content", out var content) && content.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var block in content.EnumerateArray())
+                {
+                    var blockType = block.TryGetProperty("type", out var blockTypeNode) ? blockTypeNode.GetString() : null;
+                    switch (blockType)
+                    {
+                        case "text" when block.TryGetProperty("text", out var text) && text.GetString() is { Length: > 0 } said:
+                            events.Add(new AiTextDelta(said));
+                            break;
+                        case "thinking" when block.TryGetProperty("thinking", out var thinking) && thinking.GetString() is { Length: > 0 } thought:
+                            events.Add(new AiThinking(thought));
+                            break;
+                        case "tool_use":
+                            var id = block.TryGetProperty("id", out var idNode) ? idNode.GetString() ?? string.Empty : string.Empty;
+                            var name = block.TryGetProperty("name", out var nameNode) ? nameNode.GetString() ?? "tool" : "tool";
+                            var input = block.TryGetProperty("input", out var inputNode) ? inputNode.GetRawText() : "{}";
+                            events.Add(new AiToolStarted(id, name, input));
+                            break;
+                    }
+                }
+            }
+            else if (type == "user" && root.TryGetProperty("message", out var userMessage)
+                     && userMessage.TryGetProperty("content", out var userContent) && userContent.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var block in userContent.EnumerateArray())
+                    if (block.TryGetProperty("type", out var blockTypeNode) && blockTypeNode.GetString() == "tool_result"
+                        && block.TryGetProperty("tool_use_id", out var toolId))
+                        events.Add(new AiToolFinished(toolId.GetString() ?? string.Empty,
+                            !(block.TryGetProperty("is_error", out var isError) && isError.ValueKind == JsonValueKind.True), null));
+            }
+        }
+        catch (JsonException) { /* a log line or a partial event */ }
+        return events;
     }
 
     protected override AiResult Parse(AiTask task, ProcessRunResult result, TimeSpan duration)
@@ -116,7 +164,7 @@ public sealed class ClaudeCodeRuntime : ProcessAiRuntime
             CanResumeSession = true,
             ReportsUsage = true,
             ReportsCost = true,
-            CanStream = false,
+            CanStream = true,
             ListsModels = true,
         },
         options => new ClaudeCodeRuntime(FromOptions(options)),
@@ -134,7 +182,7 @@ public sealed class ClaudeCodeRuntime : ProcessAiRuntime
     private static ProcessRuntimeOptions FromOptions(AiRuntimeOptions options) => new()
     {
         Command = options.Get("command", "claude"),
-        Args = ParseArgs(options.Get("args"), ["-p", "{prompt}", "--output-format", "json", "--permission-mode", "plan"]),
+        Args = ParseArgs(options.Get("args"), ["-p", "{prompt}", "--output-format", "stream-json", "--verbose", "--permission-mode", "plan"]),
         UseStandardInput = bool.TryParse(options.Get("useStdin"), out var stdin) && stdin,
         MaxPromptChars = options.GetInt("maxPromptChars", 120_000),
         MaxOutputChars = options.GetInt("maxOutputChars", 2_000_000),

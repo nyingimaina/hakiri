@@ -35,6 +35,7 @@ public sealed class ClaudeCodeRuntime : ProcessAiRuntime
             .ToList();
         var model = task.Model ?? task.Metadata.GetValueOrDefault("model");
         if (!string.IsNullOrWhiteSpace(model) && !args.Contains("--model")) args.AddRange(["--model", model]);
+        if (!string.IsNullOrWhiteSpace(task.SessionId) && !args.Contains("--resume")) args.AddRange(["--resume", task.SessionId]);
         return args;
     }
 

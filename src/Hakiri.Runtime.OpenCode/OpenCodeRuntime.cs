@@ -36,6 +36,7 @@ public sealed class OpenCodeRuntime : ProcessAiRuntime
             .ToList();
         var model = task.Model ?? task.Metadata.GetValueOrDefault("model");
         if (!string.IsNullOrWhiteSpace(model) && !args.Contains("-m")) args.AddRange(["-m", model]);
+        if (!string.IsNullOrWhiteSpace(task.SessionId) && !args.Contains("--session")) args.AddRange(["--session", task.SessionId]);
         return args;
     }
 

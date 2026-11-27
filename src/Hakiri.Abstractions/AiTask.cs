@@ -10,6 +10,8 @@ public sealed record AiTask
     public IReadOnlyList<AiTool> Tools { get; init; } = [];
     public string? WorkingDirectory { get; init; }
     public string? Model { get; init; }
+    /// <summary>Continue an earlier session when the runtime supports it. The result returns the id to reuse.</summary>
+    public string? SessionId { get; init; }
     public AiBudget Budget { get; init; } = AiBudget.Unbounded;
     public TimeSpan Timeout { get; init; } = TimeSpan.FromMinutes(5);
     public AiPolicy Policy { get; init; } = AiPolicy.ReadOnly;

@@ -43,6 +43,7 @@ Those belong to the consuming application.
 | `Hakiri.Runtime.Gemini` | Headless Gemini CLI adapter |
 | `Hakiri.Runtime.Process` | Cancellation-safe CLI process runner shared by adapters |
 | `Hakiri.Toolkit` | Zero-config tool catalog, detection, install/auth guidance, installer |
+| `Hakiri.Sidecar` | `hakiri` executable: JSON-RPC 2.0 over stdin/stdout for non-.NET apps |
 | `Hakiri.Diagnostics` | Redacted transcripts, usage summaries and diagnostics |
 
 ## Documentation
@@ -55,6 +56,8 @@ Those belong to the consuming application.
 - [Security](docs/security.md)
 - [Writing an adapter](docs/writing-an-adapter.md)
 - [Integrating Hakiri](docs/integrating.md)
+- [Sidecar protocol](docs/sidecar-protocol.md)
+- [Rust client example](examples/rust/README.md)
 - [Diagnostics](docs/diagnostics.md)
 - [FAQ](docs/faq.md)
 
@@ -94,6 +97,24 @@ var result = await runtime.RunAsync(new AiTask
     Messages = [new AiMessage(AiRole.User, "Say hello.")],
 });
 ```
+
+### Using it from a non-.NET app
+
+Start the sidecar once and speak JSON-RPC 2.0 over stdin/stdout:
+
+```text
+hakiri --stdio
+```
+
+```json
+{"jsonrpc":"2.0","id":"1","method":"hello","params":{}}
+{"jsonrpc":"2.0","id":"2","method":"setup","params":{}}
+{"jsonrpc":"2.0","id":"3","method":"ask","params":{"prompt":"Explain this app","stream":false}}
+{"jsonrpc":"2.0","id":"4","method":"shutdown","params":{}}
+```
+
+stdout is protocol only; logs go to stderr. See the [sidecar protocol](docs/sidecar-protocol.md) and the
+[Rust example](examples/rust/README.md).
 
 ### Which tools are known
 

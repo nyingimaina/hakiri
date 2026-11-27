@@ -8,3 +8,4 @@ obj/
 *.snupkg
 TestResults/
 coverage/
+publish/

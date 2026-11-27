@@ -1,0 +1,24 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Hakiri.Abstractions\Hakiri.Abstractions.csproj" />
+    <ProjectReference Include="..\Hakiri.Runtime.Process\Hakiri.Runtime.Process.csproj" />
+    <ProjectReference Include="..\Hakiri.Toolkit\Hakiri.Toolkit.csproj" />
+    <ProjectReference Include="..\Hakiri.Diagnostics\Hakiri.Diagnostics.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>hakiri</AssemblyName>
+    <RootNamespace>Hakiri.Sidecar</RootNamespace>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Hakiri.Tests" />
+  </ItemGroup>
+
+</Project>

@@ -3,6 +3,31 @@
 All notable changes to Hakiri are recorded here. The format follows Keep a Changelog and the project uses
 semantic versioning.
 
+## [0.3.0] - 2026-11-27
+
+### Added
+
+- `Hakiri.Sidecar`: a `hakiri` executable that speaks JSON-RPC 2.0 over stdin/stdout for non-.NET hosts.
+- Methods: `hello`, `setup`, `refresh`, `ask`, `cancel`, `install`, `shutdown`, `ping`.
+- Streaming events: `started`, `text`, `thinking`, `tool-started`, `tool-finished`, `usage`, `completed`, `failed`.
+- Session IDs on `AiTask`; Claude Code and opencode resume them.
+- A complete [sidecar protocol](../docs/sidecar-protocol.md) document and a [Rust example](../examples/rust/README.md).
+- A docs-freshness test: protocol version, method names and event names must appear in the protocol document.
+- A repository `AGENTS.md` rule for keeping docs and the Rust example in step.
+
+### Changed
+
+- Version `0.3.0`.
+- CLI adapters stream line-level text, reasoning and tool events.
+- The sidecar waits briefly for in-flight asks on shutdown before cancelling them.
+
+### Known limits
+
+- Codex and Gemini accept a `sessionId` but currently ignore it.
+- CLI streaming depends on the CLI's own event format; plain-text CLIs yield line events.
+- Ollama uses its OpenAI-compatible endpoint.
+- The packages are not yet published to NuGet.
+
 ## [0.2.0] - 2026-11-27
 
 ### Added

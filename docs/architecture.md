@@ -18,6 +18,9 @@ Hakiri.Provider.OpenAiCompatible
 Hakiri.Toolkit
   catalog, detection, setup, install/auth guidance
 
+Hakiri.Sidecar
+  JSON-RPC 2.0 over stdin/stdout for non-.NET hosts
+
 Hakiri.Diagnostics
   redacted transcripts, usage summaries, rendering
 

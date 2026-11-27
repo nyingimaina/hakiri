@@ -29,6 +29,7 @@
     <ProjectReference Include="..\..\src\Hakiri.Toolkit\Hakiri.Toolkit.csproj" />
     <ProjectReference Include="..\..\src\Hakiri.Runtime.Codex\Hakiri.Runtime.Codex.csproj" />
     <ProjectReference Include="..\..\src\Hakiri.Runtime.Gemini\Hakiri.Runtime.Gemini.csproj" />
+    <ProjectReference Include="..\..\src\Hakiri.Sidecar\Hakiri.Sidecar.csproj" />
   </ItemGroup>
 
 </Project>

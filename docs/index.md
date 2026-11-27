@@ -20,8 +20,10 @@ It is deliberately small at the boundary and strict about ownership:
 5. [Security](security.md) — redaction, trust labels, policy and consent.
 6. [Writing an adapter](writing-an-adapter.md) — add a new tool or provider.
 7. [Integrating Hakiri](integrating.md) — how a host uses the library.
-8. [Diagnostics](diagnostics.md) — redacted transcripts and usage.
-9. [FAQ](faq.md).
+8. [Sidecar protocol](sidecar-protocol.md) — JSON-RPC for non-.NET apps.
+9. [Rust client example](../examples/rust/README.md).
+10. [Diagnostics](diagnostics.md) — redacted transcripts and usage.
+11. [FAQ](faq.md).
 
 ## Package map
 
@@ -36,11 +38,12 @@ It is deliberately small at the boundary and strict about ownership:
 | `Hakiri.Runtime.OpenCode` | You want opencode |
 | `Hakiri.Provider.OpenAiCompatible` | You have an API key or an OpenAI-compatible endpoint |
 | `Hakiri.Scripted` | You need deterministic tests |
+| `Hakiri.Sidecar` | You are not on .NET and need the JSON-RPC sidecar |
 | `Hakiri.Diagnostics` | You need redacted transcripts and usage summaries |
 
 ## Status
 
-Version `0.2.0` is a working foundation, not a 1.0 contract. The package names and the main types are stable
+Version `0.3.0` is a working foundation, not a 1.0 contract. The package names and the main types are stable
 enough to build against; expect additive changes and the occasional breaking change before 1.0. Every breaking
 change will be called out in `CHANGELOG.md`.
 

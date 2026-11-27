@@ -67,3 +67,8 @@ or plan mode; a consumer that needs edits must supply explicit arguments.
 ### Does it work on Windows, macOS and Linux?
 
 The process runner and installer are cross-platform. Install steps are filtered by OS.
+
+### Can I use it from Rust or another language?
+
+Yes. Run the `hakiri --stdio` sidecar and speak JSON-RPC 2.0 over stdin/stdout. See
+[Sidecar protocol](sidecar-protocol.md) and the [Rust example](../examples/rust/README.md).

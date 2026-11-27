@@ -4,6 +4,8 @@
     <Project Path="src/Hakiri.Diagnostics/Hakiri.Diagnostics.csproj" />
     <Project Path="src/Hakiri.Provider.OpenAiCompatible/Hakiri.Provider.OpenAiCompatible.csproj" />
     <Project Path="src/Hakiri.Runtime.ClaudeCode/Hakiri.Runtime.ClaudeCode.csproj" />
+    <Project Path="src/Hakiri.Runtime.Codex/Hakiri.Runtime.Codex.csproj" />
+    <Project Path="src/Hakiri.Runtime.Gemini/Hakiri.Runtime.Gemini.csproj" />
     <Project Path="src/Hakiri.Runtime.OpenCode/Hakiri.Runtime.OpenCode.csproj" />
     <Project Path="src/Hakiri.Runtime.Process/Hakiri.Runtime.Process.csproj" />
     <Project Path="src/Hakiri.Scripted/Hakiri.Scripted.csproj" />

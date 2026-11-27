@@ -1,8 +1,9 @@
 using Hakiri.Ai;
 using Hakiri.Ai.ClaudeCode;
+using Hakiri.Ai.Codex;
+using Hakiri.Ai.Gemini;
 using Hakiri.Ai.OpenAiCompatible;
 using Hakiri.Ai.OpenCode;
-using Hakiri.Ai.Process;
 
 namespace Hakiri.Toolkit;
 
@@ -106,12 +107,7 @@ public static class ToolCatalog
                     CanEditFiles = false,
                     CanRunCommands = false,
                 },
-                Create = options => new GenericCliRuntime("codex", new ProcessRuntimeOptions
-                {
-                    Command = options.Get("command", "codex"),
-                    Args = ["exec", "{prompt}"],
-                    MaxPromptChars = options.GetInt("maxPromptChars", 100_000),
-                }),
+                Create = options => CodexRuntime.Descriptor().Create(options),
             },
             new ToolDescriptor
             {
@@ -133,12 +129,7 @@ public static class ToolCatalog
                 SetupUrl = "https://geminicli.com/docs/get-started/",
                 Priority = 80,
                 Capabilities = new AiRuntimeCapabilities { CanUseTools = true },
-                Create = options => new GenericCliRuntime("gemini", new ProcessRuntimeOptions
-                {
-                    Command = options.Get("command", "gemini"),
-                    Args = ["-p", "{prompt}"],
-                    MaxPromptChars = options.GetInt("maxPromptChars", 100_000),
-                }),
+                Create = options => GeminiRuntime.Descriptor().Create(options),
             },
             new ToolDescriptor
             {

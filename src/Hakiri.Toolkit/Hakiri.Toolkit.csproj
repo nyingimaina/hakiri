@@ -6,6 +6,8 @@
     <ProjectReference Include="..\Hakiri.Runtime.OpenCode\Hakiri.Runtime.OpenCode.csproj" />
     <ProjectReference Include="..\Hakiri.Runtime.ClaudeCode\Hakiri.Runtime.ClaudeCode.csproj" />
     <ProjectReference Include="..\Hakiri.Provider.OpenAiCompatible\Hakiri.Provider.OpenAiCompatible.csproj" />
+    <ProjectReference Include="..\Hakiri.Runtime.Codex\Hakiri.Runtime.Codex.csproj" />
+    <ProjectReference Include="..\Hakiri.Runtime.Gemini\Hakiri.Runtime.Gemini.csproj" />
   </ItemGroup>
 
   <PropertyGroup>

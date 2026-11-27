@@ -3,6 +3,24 @@
 All notable changes to Hakiri are recorded here. The format follows Keep a Changelog and the project uses
 semantic versioning.
 
+## [0.2.0] - 2026-11-27
+
+### Added
+
+- True SSE streaming for `Hakiri.Provider.OpenAiCompatible`, including text deltas, reasoning deltas and the final
+  usage chunk.
+- `Hakiri.Runtime.Codex`: dedicated headless OpenAI Codex CLI adapter, read-only sandbox by default.
+- `Hakiri.Runtime.Gemini`: dedicated headless Gemini CLI adapter, plan approval by default.
+- The toolkit now uses the dedicated Codex and Gemini adapters.
+- 30 contract, toolkit and adapter tests.
+- Standalone, application-agnostic documentation; no host application names or assumptions.
+
+### Known limits
+
+- CLI adapters return the final result; token-level CLI streaming is the next adapter upgrade.
+- Ollama uses its OpenAI-compatible endpoint.
+- The packages are not yet published to NuGet.
+
 ## [0.1.0] - 2026-11-27
 
 ### Added
@@ -18,13 +36,13 @@ semantic versioning.
 - `Hakiri.Toolkit`: catalog, detection, setup facade, install/sign-in guidance, consent-based installer and
   `hakiri.json` overrides.
 - 25 contract and toolkit tests.
-- Documentation for getting started, tools, configuration, architecture, security, adapters, consumers,
-  migration, diagnostics and FAQ.
+- Documentation for getting started, tools, configuration, architecture, security, adapters, integration,
+  diagnostics and FAQ.
 
 ### Known limits
 
-- OpenAI-compatible is non-streaming.
-- Codex and Gemini use a generic plain-text CLI adapter.
-- Ollama is implemented through its OpenAI-compatible endpoint.
-- Stall detection and process-tree parity with DevTeam are not complete.
-- The packages are not yet published to NuGet.
+- OpenAI-compatible was non-streaming.
+- Codex and Gemini used a generic plain-text CLI adapter.
+- Ollama was implemented through its OpenAI-compatible endpoint.
+- Stall detection and process-tree parity with earlier adapters were not complete.
+- The packages were not published to NuGet.

@@ -1,8 +1,8 @@
 # FAQ
 
-### Is Hakiri tied to ShipRight?
+### Is Hakiri tied to a specific application?
 
-No. It is a standalone layer. It must never reference ShipRight, DevTeam or Tinkerdeck types.
+No. It is a standalone layer. It must never reference a host application's types, prompts or rules.
 
 ### Does Hakiri store my prompts or code?
 
@@ -24,8 +24,8 @@ Yes. Set `OPENAI_API_KEY` or configure `Hakiri.Provider.OpenAiCompatible` with a
 
 ### Does it support streaming?
 
-The contract does. The OpenAI-compatible provider currently returns the final text in one event. CLI adapters
-return the final result; token-level streaming is a roadmap item.
+Yes for the OpenAI-compatible provider: it reads SSE deltas and the final usage chunk. CLI adapters currently
+return the final result; token-level CLI streaming is the next adapter upgrade.
 
 ### Can I add a tool?
 
@@ -59,10 +59,10 @@ Semantic versioning. Until 1.0, all packages are versioned together and breaking
 
 Claude Code, opencode, OpenAI Codex CLI, Gemini CLI, OpenAI-compatible APIs and Ollama.
 
-### Why is Codex using a generic adapter?
+### Can I use Codex and Gemini?
 
-Its headless output is not yet parsed into structured events. The generic plain-text adapter works for simple
-prompts; a dedicated adapter is planned.
+Yes. Both have dedicated adapters: `Hakiri.Runtime.Codex` and `Hakiri.Runtime.Gemini`. They default to read-only
+or plan mode; a consumer that needs edits must supply explicit arguments.
 
 ### Does it work on Windows, macOS and Linux?
 

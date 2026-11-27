@@ -9,8 +9,8 @@ detect, install, sign in and talk to them.
 |---|---|---|---|---|
 | **Claude Code** | `claude` | `claude auth login` | `claude auth status` | Anthropic's coding agent |
 | **opencode** | `opencode` | `opencode auth login` | `opencode auth list` | Many providers |
-| **OpenAI Codex CLI** | `codex` | `codex login` | — | Generic plain-text adapter for now |
-| **Gemini CLI** | `gemini` | run `gemini`, choose “Login with Google” | — | Generic plain-text adapter for now |
+| **OpenAI Codex CLI** | `codex` | `codex login` | — | Dedicated adapter, read-only sandbox by default |
+| **Gemini CLI** | `gemini` | run `gemini`, choose “Login with Google” | — | Dedicated adapter, plan approval by default |
 | **OpenAI-compatible** | — | create a key, set `OPENAI_API_KEY` | — | HTTP, no install |
 | **Ollama** | `ollama` | none | — | Local models |
 
@@ -160,8 +160,7 @@ A step that does not match the current OS is filtered out before it reaches the 
 
 ## Current v1 limits
 
-- Claude Code and opencode have dedicated adapters.
-- Codex and Gemini use a generic plain-text CLI adapter. Their flags may change; override them without a library
-  release.
-- OpenAI-compatible is non-streaming.
+- Claude Code, opencode, Codex and Gemini have dedicated adapters.
+- OpenAI-compatible streams SSE text deltas and the final usage chunk.
+- CLI adapters currently return the final result; token-level CLI streaming is the next adapter upgrade.
 - Ollama uses its OpenAI-compatible endpoint.

@@ -2,6 +2,7 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Threading.Channels;
 
 namespace Hakiri.Ai.OpenAiCompatible;
 
@@ -35,7 +36,7 @@ public sealed class OpenAiCompatibleRuntime : IAiRuntime
 
     public AiRuntimeCapabilities Capabilities { get; } = new()
     {
-        CanStream = false,
+        CanStream = true,
         SupportsJsonSchema = true,
         ReportsUsage = true,
         CanUseTools = false,
@@ -84,16 +85,137 @@ public sealed class OpenAiCompatibleRuntime : IAiRuntime
 
     public async IAsyncEnumerable<AiEvent> StreamAsync(AiTask task, [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken ct = default)
     {
-        yield return new AiStarted(Id, task.Model ?? _options.Model);
-        var result = await RunAsync(task, ct);
-        if (result.Success && !string.IsNullOrEmpty(result.Text))
-            yield return new AiTextDelta(result.Text);
-        yield return result.Success
-            ? new AiCompleted(result)
-            : new AiFailed(result.ErrorCode ?? AiErrorCode.Unknown, result.ErrorMessage ?? "The provider failed.");
+        var channel = Channel.CreateUnbounded<AiEvent>(new UnboundedChannelOptions
+        {
+            SingleReader = true,
+            SingleWriter = true,
+        });
+        _ = Task.Run(() => PumpAsync(task, channel.Writer, ct), CancellationToken.None);
+        await foreach (var item in channel.Reader.ReadAllAsync(ct))
+            yield return item;
     }
 
-    internal string BuildBody(AiTask task)
+    private async Task PumpAsync(AiTask task, ChannelWriter<AiEvent> writer, CancellationToken ct)
+    {
+        var started = DateTime.UtcNow;
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        timeout.CancelAfter(task.Timeout);
+
+        HttpResponseMessage? response = null;
+        Stream? stream = null;
+        StreamReader? reader = null;
+        try
+        {
+            await writer.WriteAsync(new AiStarted(Id, task.Model ?? _options.Model), ct);
+
+            using var request = new HttpRequestMessage(HttpMethod.Post, $"{_options.BaseUrl.TrimEnd('/')}/chat/completions");
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _options.ApiKey ?? string.Empty);
+            if (!string.IsNullOrWhiteSpace(_options.Organization))
+                request.Headers.Add("OpenAI-Organization", _options.Organization);
+            foreach (var (name, value) in _options.Headers) request.Headers.TryAddWithoutValidation(name, value);
+            request.Content = new StringContent(BuildBody(task, stream: true), Encoding.UTF8, "application/json");
+
+            response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
+            if (!response.IsSuccessStatusCode)
+            {
+                var body = await response.Content.ReadAsStringAsync(timeout.Token);
+                await writer.WriteAsync(new AiFailed(StatusToCode((int)response.StatusCode), DescribeError(body, (int)response.StatusCode)), ct);
+                return;
+            }
+
+            stream = await response.Content.ReadAsStreamAsync(timeout.Token);
+            reader = new StreamReader(stream);
+            var text = new StringBuilder();
+            var usage = AiUsage.Empty;
+            var model = task.Model ?? _options.Model;
+
+            while (true)
+            {
+                var line = await reader.ReadLineAsync(timeout.Token);
+                if (line is null) break;
+                if (line.Length == 0 || !line.StartsWith("data:", StringComparison.Ordinal)) continue;
+
+                var data = line["data:".Length..].Trim();
+                if (data == "[DONE]") break;
+                try
+                {
+                    using var doc = JsonDocument.Parse(data);
+                    var root = doc.RootElement;
+                    if (root.TryGetProperty("model", out var modelNode) && modelNode.ValueKind == JsonValueKind.String)
+                        model = modelNode.GetString();
+                    if (root.TryGetProperty("usage", out var usageNode) && usageNode.ValueKind == JsonValueKind.Object)
+                        usage = ReadUsage(root);
+                    if (!root.TryGetProperty("choices", out var choices) || choices.ValueKind != JsonValueKind.Array || choices.GetArrayLength() == 0)
+                        continue;
+
+                    var delta = choices[0].GetProperty("delta");
+                    if (delta.TryGetProperty("content", out var content) && content.ValueKind == JsonValueKind.String
+                        && content.GetString() is { Length: > 0 } piece)
+                    {
+                        text.Append(piece);
+                        await writer.WriteAsync(new AiTextDelta(piece), ct);
+                    }
+                    else if (delta.TryGetProperty("reasoning_content", out var reasoning) && reasoning.ValueKind == JsonValueKind.String
+                             && reasoning.GetString() is { Length: > 0 } thought)
+                    {
+                        await writer.WriteAsync(new AiThinking(thought), ct);
+                    }
+                }
+                catch (JsonException) { /* a keep-alive or a partial event */ }
+            }
+
+            if (usage != AiUsage.Empty) await writer.WriteAsync(new AiUsageEvent(usage), ct);
+
+            var final = text.ToString();
+            await writer.WriteAsync(new AiCompleted(new AiResult
+            {
+                Success = true,
+                Text = final,
+                Structured = task.ResponseFormat.Kind == AiResponseKind.Json ? TryParseJson(final) : null,
+                Usage = usage,
+                Duration = DateTime.UtcNow - started,
+                Models = string.IsNullOrWhiteSpace(model) ? [] : [model],
+            }), ct);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            await TryWriteAsync(writer, new AiFailed(AiErrorCode.Cancelled, "The request was cancelled."));
+        }
+        catch (OperationCanceledException)
+        {
+            await TryWriteAsync(writer, new AiFailed(AiErrorCode.Timeout, $"The request timed out after {task.Timeout.TotalSeconds:0} seconds."));
+        }
+        catch (Exception ex)
+        {
+            await TryWriteAsync(writer, new AiFailed(AiErrorCode.ProviderError, ex.Message));
+        }
+        finally
+        {
+            reader?.Dispose();
+            stream?.Dispose();
+            response?.Dispose();
+            writer.TryComplete();
+        }
+    }
+
+    private static async Task TryWriteAsync(ChannelWriter<AiEvent> writer, AiEvent item)
+    {
+        try { await writer.WriteAsync(item, CancellationToken.None); }
+        catch (ChannelClosedException) { /* the consumer stopped listening */ }
+    }
+
+    private static JsonElement? TryParseJson(string text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return null;
+        try
+        {
+            using var doc = JsonDocument.Parse(text);
+            return doc.RootElement.Clone();
+        }
+        catch (JsonException) { return null; }
+    }
+
+    internal string BuildBody(AiTask task, bool stream = false)
     {
         var system = AiPromptBuilder.BuildSystemPrompt(task);
         if (task.ResponseFormat.Kind == AiResponseKind.Json && !string.IsNullOrWhiteSpace(task.ResponseFormat.JsonSchema))
@@ -126,6 +248,11 @@ public sealed class OpenAiCompatibleRuntime : IAiRuntime
         };
         if (task.Budget.MaxOutputTokens is { } max) body["max_tokens"] = max;
         if (task.ResponseFormat.Kind == AiResponseKind.Json) body["response_format"] = new JsonObject { ["type"] = "json_object" };
+        if (stream)
+        {
+            body["stream"] = true;
+            body["stream_options"] = new JsonObject { ["include_usage"] = true };
+        }
         return body.ToJsonString();
     }
 

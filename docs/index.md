@@ -19,10 +19,9 @@ It is deliberately small at the boundary and strict about ownership:
 4. [Architecture](architecture.md) — the contract and packages.
 5. [Security](security.md) — redaction, trust labels, policy and consent.
 6. [Writing an adapter](writing-an-adapter.md) — add a new tool or provider.
-7. [Consumers](consumers.md) — how ShipRight, Tinkerdeck and DevTeam use it.
-8. [Migration from DevTeam](migration-from-devteam.md) — the planned consolidation.
-9. [Diagnostics](diagnostics.md) — redacted transcripts and usage.
-10. [FAQ](faq.md).
+7. [Integrating Hakiri](integrating.md) — how a host uses the library.
+8. [Diagnostics](diagnostics.md) — redacted transcripts and usage.
+9. [FAQ](faq.md).
 
 ## Package map
 
@@ -32,6 +31,8 @@ It is deliberately small at the boundary and strict about ownership:
 | `Hakiri.Toolkit` | You want zero-config detection and setup |
 | `Hakiri.Runtime.Process` | You are writing a CLI adapter |
 | `Hakiri.Runtime.ClaudeCode` | You want Claude Code |
+| `Hakiri.Runtime.Codex` | You want OpenAI Codex CLI |
+| `Hakiri.Runtime.Gemini` | You want Gemini CLI |
 | `Hakiri.Runtime.OpenCode` | You want opencode |
 | `Hakiri.Provider.OpenAiCompatible` | You have an API key or an OpenAI-compatible endpoint |
 | `Hakiri.Scripted` | You need deterministic tests |
@@ -39,14 +40,14 @@ It is deliberately small at the boundary and strict about ownership:
 
 ## Status
 
-Version `0.1.0` is a working foundation, not a 1.0 contract. The package names and the main types are stable
+Version `0.2.0` is a working foundation, not a 1.0 contract. The package names and the main types are stable
 enough to build against; expect additive changes and the occasional breaking change before 1.0. Every breaking
 change will be called out in `CHANGELOG.md`.
 
 ## Ground rules
 
-- No references to ShipRight, DevTeam or Tinkerdeck types.
-- No product prompts in the library.
+- No references to a host application's types.
+- No application-specific prompts in the library.
 - No default policy that grants file edits, shell commands or network access.
 - No silent installs, sign-ins or credential entry.
 - No secrets in logs, transcripts, diagnostics or metadata.

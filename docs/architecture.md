@@ -9,7 +9,7 @@ Hakiri.Abstractions
 Hakiri.Runtime.Process
   cancellation-safe process runner, prompt composition, limits
 
-Hakiri.Runtime.OpenCode / ClaudeCode
+Hakiri.Runtime.OpenCode / ClaudeCode / Codex / Gemini
   CLI adapters with their own parsers
 
 Hakiri.Provider.OpenAiCompatible

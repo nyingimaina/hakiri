@@ -2,9 +2,11 @@
 
 Hakiri is a standalone, product-agnostic AI interop layer.
 
-It exists so one implementation can serve ShipRight, Tinkerdeck, DevTeam and any other
-application that needs to talk to an AI runtime. It is not a ShipRight component and it
-must never take a dependency on ShipRight, DevTeam or Tinkerdeck types, prompts or rules.
+It gives any .NET application one contract for talking to AI runtimes: CLI agents such as Claude Code, opencode,
+Codex and Gemini, HTTP providers such as OpenAI-compatible APIs, and local models such as Ollama.
+
+It is not part of a host application and must never take a dependency on a host application's types, prompts or
+rules.
 
 ## What it owns
 
@@ -21,7 +23,7 @@ must never take a dependency on ShipRight, DevTeam or Tinkerdeck types, prompts 
 
 - product prompts
 - product response schemas
-- deployment, code-review or terminal domain logic
+- application-specific domain logic
 - rule decisions
 - approval flows
 - file edits or command execution policy beyond the policy object the consumer supplies
@@ -37,6 +39,8 @@ Those belong to the consuming application.
 | `Hakiri.Provider.OpenAiCompatible` | HTTP chat-completions provider |
 | `Hakiri.Runtime.OpenCode` | Headless opencode adapter |
 | `Hakiri.Runtime.ClaudeCode` | Headless Claude Code adapter |
+| `Hakiri.Runtime.Codex` | Headless OpenAI Codex CLI adapter |
+| `Hakiri.Runtime.Gemini` | Headless Gemini CLI adapter |
 | `Hakiri.Runtime.Process` | Cancellation-safe CLI process runner shared by adapters |
 | `Hakiri.Toolkit` | Zero-config tool catalog, detection, install/auth guidance, installer |
 | `Hakiri.Diagnostics` | Redacted transcripts, usage summaries and diagnostics |
@@ -50,8 +54,7 @@ Those belong to the consuming application.
 - [Architecture and contract](docs/architecture.md)
 - [Security](docs/security.md)
 - [Writing an adapter](docs/writing-an-adapter.md)
-- [Consumers: ShipRight, Tinkerdeck and DevTeam](docs/consumers.md)
-- [Migrating from DevTeam](docs/migration-from-devteam.md)
+- [Integrating Hakiri](docs/integrating.md)
 - [Diagnostics](docs/diagnostics.md)
 - [FAQ](docs/faq.md)
 

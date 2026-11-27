@@ -97,6 +97,8 @@ Detection order is priority order. `PreferLocal` puts Ollama first when it is av
 - If nothing is installed, setup returns up to eight install/sign-in steps.
 - If an `OPENAI_API_KEY` is present, the OpenAI-compatible provider is ready without installing anything.
 - `HakiriBootstrap.SetupAsync` **never installs or signs in silently**. It only reports what to do.
+- `HakiriBootstrap.SetupWithInstallAsync` adds a confirmation callback and safe install steps: it runs a step only
+  when `AllowAutomaticInstall` is true and the callback says yes for that step. It then detects again.
 - `HakiriInstaller.RunAsync` runs an install step only when the host calls it explicitly and the step is marked
   `CanRun`. Interactive sign-ins are refused because they need a real terminal.
 
@@ -121,6 +123,14 @@ var setup = await HakiriBootstrap.SetupAsync(new HakiriSetupOptions
     ConfigPath = "./hakiri.json",
     PreferLocal = false,
 });
+```
+
+If you want the full “detect, ask, install, detect again” flow:
+
+```csharp
+var setup = await HakiriBootstrap.SetupWithInstallAsync(
+    new HakiriSetupOptions { AllowAutomaticInstall = true },
+    step => ShowConfirmationAndReturnWhetherThePersonSaidYes(step));
 ```
 
 ### Account linking

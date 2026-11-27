@@ -84,6 +84,7 @@ public class ToolkitTests
         Assert.True(result.Ready);
         Assert.Equal("high", result.Selected!.Descriptor.Id);
         Assert.NotNull(result.Client);
+        Assert.Empty(result.NextSteps);
     }
 
     [Fact]
@@ -135,6 +136,71 @@ public class ToolkitTests
 
         Assert.False(result.Success);
         Assert.Contains("terminal", result.Error);
+    }
+
+    [Fact]
+    public async Task Installer_RunsASafeStep()
+    {
+        var marker = Path.Combine(Path.GetTempPath(), "hakiri-installer-" + Guid.NewGuid().ToString("N") + ".txt");
+        var command = OperatingSystem.IsWindows()
+            ? $"echo installed> \"{marker}\""
+            : $"echo installed > \"{marker}\"";
+
+        var result = await new HakiriInstaller().RunAsync(new ToolStep("Install", "Safe.", command, CanRun: true));
+
+        Assert.True(result.Success, result.Error);
+        Assert.True(File.Exists(marker));
+    }
+
+    [Fact]
+    public async Task SetupWithInstall_DoesNotInstallWhenConfirmationIsRefused()
+    {
+        var marker = Path.Combine(Path.GetTempPath(), "hakiri-install-" + Guid.NewGuid().ToString("N") + ".txt");
+        var tool = MissingToolWithInstall(marker);
+        var asked = 0;
+
+        var result = await HakiriBootstrap.SetupWithInstallAsync(new HakiriSetupOptions
+        {
+            Tools = [tool],
+            PreferredTools = [tool.Id],
+            AllowAutomaticInstall = true,
+        }, _ => { asked++; return Task.FromResult(false); });
+
+        Assert.False(result.Ready);
+        Assert.True(asked > 0);
+        Assert.False(File.Exists(marker));
+    }
+
+    [Fact]
+    public async Task SetupWithInstall_RunsASafeStepAfterConfirmation()
+    {
+        var marker = Path.Combine(Path.GetTempPath(), "hakiri-install-" + Guid.NewGuid().ToString("N") + ".txt");
+        var tool = MissingToolWithInstall(marker);
+
+        var result = await HakiriBootstrap.SetupWithInstallAsync(new HakiriSetupOptions
+        {
+            Tools = [tool],
+            PreferredTools = [tool.Id],
+            AllowAutomaticInstall = true,
+        }, _ => Task.FromResult(true));
+
+        Assert.False(result.Ready);
+        Assert.True(File.Exists(marker));
+    }
+
+    private static ToolDescriptor MissingToolWithInstall(string marker)
+    {
+        var command = OperatingSystem.IsWindows()
+            ? $"echo installed> \"{marker}\""
+            : $"echo installed > \"{marker}\"";
+        return new ToolDescriptor
+        {
+            Id = "missing",
+            Title = "Missing tool",
+            Summary = "Not installed.",
+            Commands = ["hakiri-missing-" + Guid.NewGuid().ToString("N")],
+            InstallSteps = [new ToolStep("Install the missing tool", "Run the installer.", command, CanRun: true)],
+        };
     }
 
     [Fact]

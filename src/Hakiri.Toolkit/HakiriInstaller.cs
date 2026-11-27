@@ -19,11 +19,25 @@ public sealed class HakiriInstaller(ProcessRunner? runner = null)
         if (!step.CanRun)
             return new(false, step.Command, string.Empty, "That step needs a person in a terminal. Show the command instead of running it.");
 
-        var (shell, args) = OperatingSystem.IsWindows()
-            ? ("cmd.exe", new[] { "/c", step.Command })
-            : ("/bin/sh", new[] { "-c", step.Command });
+        var windows = OperatingSystem.IsWindows();
+        var script = Path.Combine(Path.GetTempPath(),
+            "hakiri-install-" + Guid.NewGuid().ToString("N") + (windows ? ".cmd" : ".sh"));
 
-        var result = await _runner.RunAsync(shell, args, workingDirectory, null, null, TimeSpan.FromMinutes(20), 200_000, ct);
-        return new(result.ExitCode == 0 && result.StartError is null, step.Command, result.StdOut, result.StartError ?? result.StdErr);
+        try
+        {
+            await File.WriteAllTextAsync(script,
+                windows ? "@echo off\r\n" + step.Command + "\r\n" : "#!/bin/sh\n" + step.Command + "\n", ct);
+
+            var (shell, args) = windows
+                ? ("cmd.exe", new[] { "/c", script })
+                : ("/bin/sh", new[] { script });
+
+            var result = await _runner.RunAsync(shell, args, workingDirectory, null, null, TimeSpan.FromMinutes(20), 200_000, ct);
+            return new(result.ExitCode == 0 && result.StartError is null, step.Command, result.StdOut, result.StartError ?? result.StdErr);
+        }
+        finally
+        {
+            try { File.Delete(script); } catch { /* best effort */ }
+        }
     }
 }

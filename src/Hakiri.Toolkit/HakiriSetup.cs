@@ -119,9 +119,9 @@ public static class HakiriBootstrap
                 WorkingDirectory = options.WorkingDirectory,
             }), selected);
 
-        var nextSteps = selected?.NextSteps is { Count: > 0 }
-            ? selected.NextSteps
-            : statuses.Where(s => !s.Found).SelectMany(s => s.NextSteps).Take(8).ToList();
+        var nextSteps = selected is null
+            ? statuses.Where(s => !s.Found).SelectMany(s => s.NextSteps).Take(8).ToList()
+            : selected.NextSteps;
 
         var summary = BuildSummary(selected, client, statuses, options, configuration);
         return new HakiriSetupResult(statuses, selected, client, nextSteps, summary);
@@ -129,6 +129,35 @@ public static class HakiriBootstrap
 
     private static HakiriConfiguration LoadConfiguration(string? path) =>
         string.IsNullOrWhiteSpace(path) ? new HakiriConfiguration() : HakiriConfiguration.Load(path);
+
+    /// <summary>
+    /// The full novice path: detect, ask for confirmation, run safe install steps, then detect again. It never installs
+    /// unless <see cref="HakiriSetupOptions.AllowAutomaticInstall"/> is true and the caller's <paramref name="confirm"/>
+    /// callback says yes for that step.
+    /// </summary>
+    public static async Task<HakiriSetupResult> SetupWithInstallAsync(
+        HakiriSetupOptions? options = null,
+        Func<ToolStep, Task<bool>>? confirm = null,
+        HakiriInstaller? installer = null,
+        CancellationToken ct = default)
+    {
+        options ??= new HakiriSetupOptions();
+        var result = await SetupAsync(options, ct);
+        if (result.Ready || !options.AllowAutomaticInstall) return result;
+
+        confirm ??= _ => Task.FromResult(false);
+        installer ??= new HakiriInstaller();
+
+        foreach (var step in result.NextSteps.Where(s => s.CanRun).Take(4))
+        {
+            if (!await confirm(step)) continue;
+            var run = await installer.RunAsync(step, options.WorkingDirectory, ct);
+            if (!run.Success)
+                return result with { Summary = $"{result.Summary} Installation failed: {run.Error}" };
+        }
+
+        return await SetupAsync(options, ct);
+    }
 
     private static List<string> ResolvePreferred(HakiriSetupOptions options, HakiriConfiguration configuration)
     {

@@ -34,6 +34,7 @@ Those belong to the consuming application.
 
 | Package | Purpose |
 |---|---|
+| `Hakiri` | **Everything in one package**: the contract, toolkit, provider, all CLI adapters, scripted runtime and diagnostics — the one to reference unless you are building an adapter |
 | `Hakiri.Abstractions` | Contract: tasks, results, events, capabilities, policies, registry, redaction |
 | `Hakiri.Scripted` | Deterministic replay runtime for tests and demos |
 | `Hakiri.Provider.OpenAiCompatible` | HTTP chat-completions provider |
@@ -45,6 +46,16 @@ Those belong to the consuming application.
 | `Hakiri.Toolkit` | Zero-config tool catalog, detection, install/auth guidance, installer |
 | `Hakiri.Sidecar` | `hakiri` executable: JSON-RPC 2.0 over stdin/stdout for non-.NET apps |
 | `Hakiri.Diagnostics` | Redacted transcripts, usage summaries and diagnostics |
+
+## Add it to a .NET project
+
+```bash
+dotnet add package Hakiri --version 0.3.1
+```
+
+One package carries the contract, the toolkit, the OpenAI-compatible provider, all CLI adapters, the scripted
+runtime and diagnostics. The split packages stay for callers that want a narrower reference; do not mix the bundle
+and a split package at different versions.
 
 ## Documentation
 

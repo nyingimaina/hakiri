@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    One package with everything a consumer needs: Hakiri.Abstractions, the toolkit, the OpenAI-compatible
+    provider, the CLI adapters, Scripted (for tests) and Diagnostics. The assemblies are copied into lib/net10.0
+    and no package dependencies are emitted, so `dotnet add package Hakiri` is the only step and the version skew
+    between the split packages cannot happen.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <PackageId>Hakiri</PackageId>
+    <IsPackable>true</IsPackable>
+    <Description>Hakiri in one package: the AI interop contract, tool catalog, OpenAI-compatible provider, CLI adapters, scripted runtime and redacted diagnostics.</Description>
+    <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
+    <TargetsForTfmSpecificBuildOutput>$(TargetsForTfmSpecificBuildOutput);IncludeHakiriAssemblies</TargetsForTfmSpecificBuildOutput>
+    <NoWarn>$(NoWarn);NU5100;NU5128</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Hakiri.Abstractions\Hakiri.Abstractions.csproj" PrivateAssets="all" />
+    <ProjectReference Include="..\Hakiri.Diagnostics\Hakiri.Diagnostics.csproj" PrivateAssets="all" />
+    <ProjectReference Include="..\Hakiri.Provider.OpenAiCompatible\Hakiri.Provider.OpenAiCompatible.csproj" PrivateAssets="all" />
+    <ProjectReference Include="..\Hakiri.Runtime.ClaudeCode\Hakiri.Runtime.ClaudeCode.csproj" PrivateAssets="all" />
+    <ProjectReference Include="..\Hakiri.Runtime.Codex\Hakiri.Runtime.Codex.csproj" PrivateAssets="all" />
+    <ProjectReference Include="..\Hakiri.Runtime.Gemini\Hakiri.Runtime.Gemini.csproj" PrivateAssets="all" />
+    <ProjectReference Include="..\Hakiri.Runtime.OpenCode\Hakiri.Runtime.OpenCode.csproj" PrivateAssets="all" />
+    <ProjectReference Include="..\Hakiri.Runtime.Process\Hakiri.Runtime.Process.csproj" PrivateAssets="all" />
+    <ProjectReference Include="..\Hakiri.Scripted\Hakiri.Scripted.csproj" PrivateAssets="all" />
+    <ProjectReference Include="..\Hakiri.Toolkit\Hakiri.Toolkit.csproj" PrivateAssets="all" />
+  </ItemGroup>
+
+  <Target Name="IncludeHakiriAssemblies" DependsOnTargets="Build">
+    <ItemGroup>
+      <BuildOutputInPackage Include="@(ReferenceCopyLocalPaths)"
+                            Condition="'%(Extension)' == '.dll' and '%(Filename)' != 'Hakiri'" />
+    </ItemGroup>
+  </Target>
+
+</Project>

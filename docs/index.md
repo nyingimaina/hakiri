@@ -17,13 +17,15 @@ It is deliberately small at the boundary and strict about ownership:
 2. [Tools](tools.md) — the catalog, detection, install and sign-in guidance.
 3. [Configuration](configuration.md) — `hakiri.json` and setup options.
 4. [Architecture](architecture.md) — the contract and packages.
-5. [Security](security.md) — redaction, trust labels, policy and consent.
-6. [Writing an adapter](writing-an-adapter.md) — add a new tool or provider.
-7. [Integrating Hakiri](integrating.md) — how a host uses the library.
-8. [Sidecar protocol](sidecar-protocol.md) — JSON-RPC for non-.NET apps.
-9. [Rust client example](../examples/rust/README.md).
-10. [Diagnostics](diagnostics.md) — redacted transcripts and usage.
-11. [FAQ](faq.md).
+5. [Examples](examples.md) — complete recipes for every runtime and the sidecar.
+6. [Security](security.md) — redaction, trust labels, policy and consent.
+7. [Pitfalls](pitfalls.md) — the failures that cost the most time.
+8. [Writing an adapter](writing-an-adapter.md) — add a new tool or provider.
+9. [Integrating Hakiri](integrating.md) — how a host uses the library.
+10. [Sidecar protocol](sidecar-protocol.md) — JSON-RPC for non-.NET apps.
+11. [Rust client example](../examples/rust/README.md).
+12. [Diagnostics](diagnostics.md) — redacted transcripts and usage.
+13. [FAQ](faq.md).
 
 ## Package map
 

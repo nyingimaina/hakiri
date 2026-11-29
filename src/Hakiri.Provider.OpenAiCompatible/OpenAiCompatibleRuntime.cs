@@ -40,8 +40,66 @@ public sealed class OpenAiCompatibleRuntime : IAiRuntime
         SupportsJsonSchema = true,
         ReportsUsage = true,
         CanUseTools = false,
-        ListsModels = false,
+        ListsModels = true,
     };
+
+    /// <summary>
+    /// The model ids this endpoint offers (GET /models). OpenAI and Ollama both return the same shape; a provider
+    /// that does not implement it answers 404, which is reported as a plain provider error. Nothing is cached, so a
+    /// caller asking again sees a newly deployed model.
+    /// </summary>
+    public async Task<IReadOnlyList<string>> ListModelsAsync(CancellationToken ct = default)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"{_options.BaseUrl.TrimEnd('/')}/models");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _options.ApiKey ?? string.Empty);
+        if (!string.IsNullOrWhiteSpace(_options.Organization))
+            request.Headers.Add("OpenAI-Organization", _options.Organization);
+        foreach (var (name, value) in _options.Headers) request.Headers.TryAddWithoutValidation(name, value);
+
+        HttpResponseMessage response;
+        try
+        {
+            response = await _http.SendAsync(request, ct);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            throw new AiException(AiErrorCode.Unavailable, "The model list could not be read. Check the network and the base URL.", ex);
+        }
+
+        using (response)
+        {
+            var body = await response.Content.ReadAsStringAsync(ct);
+            if (!response.IsSuccessStatusCode)
+                throw AiException.FromHttp((int)response.StatusCode,
+                    $"The provider refused the model list ({(int)response.StatusCode}).");
+
+            try
+            {
+                using var document = JsonDocument.Parse(body);
+                var root = document.RootElement;
+                if (root.TryGetProperty("data", out var data) && data.ValueKind == JsonValueKind.Array)
+                    return ReadIds(data, "id");
+                if (root.TryGetProperty("models", out var models) && models.ValueKind == JsonValueKind.Array)
+                    return ReadIds(models, "name");
+                return [];
+            }
+            catch (JsonException ex)
+            {
+                throw new AiException(AiErrorCode.ProviderError, "The provider sent a model list Hakiri could not read.", ex);
+            }
+        }
+    }
+
+    private static IReadOnlyList<string> ReadIds(JsonElement array, string nameProperty) =>
+        array.EnumerateArray()
+            .Select(item => item.ValueKind == JsonValueKind.String
+                ? item.GetString()
+                : item.TryGetProperty(nameProperty, out var value) ? value.GetString() : null)
+            .Where(id => !string.IsNullOrWhiteSpace(id))
+            .Select(id => id!)
+            .Distinct(StringComparer.Ordinal)
+            .OrderBy(id => id, StringComparer.Ordinal)
+            .ToList();
 
     public async Task<AiResult> RunAsync(AiTask task, CancellationToken ct = default)
     {

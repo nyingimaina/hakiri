@@ -14,7 +14,8 @@ It is deliberately small at the boundary and strict about ownership:
 ## Reading order
 
 1. [Getting started](getting-started.md) — the one-call path.
-2. [Tools](tools.md) — the catalog, detection, install and sign-in guidance.
+2. [Install the CLI](install.md) — a `hakiri` on PATH for any project, and `--models`.
+3. [Tools](tools.md) — the catalog, detection, install and sign-in guidance.
 3. [Configuration](configuration.md) — `hakiri.json` and setup options.
 4. [Architecture](architecture.md) — the contract and packages.
 5. [Examples](examples.md) — complete recipes for every runtime and the sidecar.

@@ -1,0 +1,104 @@
+# Installing the `hakiri` CLI
+
+`hakiri` is the sidecar: a JSON-RPC 2.0 process over stdin/stdout that any language can drive. The installer
+publishes a self-contained single file (no .NET runtime needed on the target) and puts it on `PATH`, so every
+project on the machine can call it by name.
+
+## Windows
+
+```powershell
+.\install\install.ps1
+```
+
+- Publishes `win-x64` (or `win-arm64`) and copies `hakiri.exe` to `%LOCALAPPDATA%\Hakiri\bin`.
+- Adds that folder to your **user** `PATH`; new terminals pick it up, the current one is updated too.
+- Prints the installed version.
+
+Options:
+
+```powershell
+.\install\install.ps1 -Prefix D:\tools\hakiri     # choose the folder
+.\install\install.ps1 -Binary .\dist\hakiri.exe  # use a prebuilt file instead of publishing
+.\install\install.ps1 -NoPath                    # copy only, leave PATH alone
+.\install\install.ps1 -SkipPublish               # re-register a binary that is already installed
+```
+
+## Linux and macOS
+
+```sh
+chmod +x install/install.sh
+./install/install.sh
+```
+
+- Publishes `linux-x64`, `linux-arm64`, `osx-x64` or `osx-arm64` from `uname`.
+- Copies the binary to `~/.local/bin/hakiri` (override with `HAKIRI_PREFIX`).
+- Adds that folder to `~/.profile`, `~/.bashrc` and `~/.zshrc` where they exist, guarded so it is added once.
+- Needs the .NET 10 SDK only to *publish*. Set `HAKIRI_BINARY=/path/to/hakiri` to install a prebuilt file.
+
+Open a new shell after installing. To use it immediately in the same shell:
+
+```sh
+export PATH="$HOME/.local/bin:$PATH"
+```
+
+## Verify
+
+```bash
+hakiri --version
+hakiri --help
+```
+
+## See which models you can pick
+
+```bash
+hakiri --models
+```
+
+One JSON object on stdout:
+
+```json
+{
+  "version": "0.3.0",
+  "model": null,
+  "tools": [
+    {
+      "id": "openai-compatible",
+      "title": "OpenAI-compatible API",
+      "found": true,
+      "ready": true,
+      "listsModels": true,
+      "models": ["gpt-4o-mini", "gpt-4.1-mini"],
+      "error": null
+    }
+  ]
+}
+```
+
+- A tool that cannot enumerate models reports `listsModels: false`.
+- A tool that is present but unreachable keeps its empty list and puts the reason in `error`; the run still exits `0`.
+- A tool that is not installed is reported with `found: false` and is not asked.
+- The OpenAI-compatible and Ollama entries read `GET /models`, which is the standard OpenAI surface.
+
+Use the chosen id with `--model`:
+
+```bash
+hakiri --model gpt-4.1-mini
+```
+
+## Uninstall
+
+```powershell
+Remove-Item -Recurse "$env:LOCALAPPDATA\Hakiri"
+# then remove that folder from your user PATH
+```
+
+```sh
+rm -rf "${HAKIRI_PREFIX:-$HOME/.local}/bin/hakiri"
+# then remove the Hakiri block from ~/.profile, ~/.bashrc or ~/.zshrc
+```
+
+## Notes
+
+- `hakiri` with no arguments speaks JSON-RPC on stdin/stdout; it is not an interactive shell.
+- stdout is protocol only. Logs and `--help` go to stderr so a client can parse stdout safely.
+- `--models` is the one command that prints human/protocol JSON to stdout and exits without reading stdin.

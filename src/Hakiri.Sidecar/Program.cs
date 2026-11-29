@@ -8,6 +8,14 @@ if (options.ShowHelp)
     return 0;
 }
 
+if (options.ShowVersion)
+{
+    Console.Out.WriteLine($"hakiri {SidecarOptions.Version}");
+    return 0;
+}
+
+if (options.ShowModels) return await ModelListing.WriteAsync(options, Console.Out);
+
 SidecarLog.Level = options.LogLevel;
 
 var input = new StreamReader(

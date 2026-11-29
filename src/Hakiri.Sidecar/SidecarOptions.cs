@@ -1,3 +1,5 @@
+using System.Reflection;
+
 namespace Hakiri.Sidecar;
 
 public sealed record SidecarOptions
@@ -8,6 +10,13 @@ public sealed record SidecarOptions
     public int MaxConcurrentPerTool { get; init; } = 1;
     public string LogLevel { get; init; } = "info";
     public bool ShowHelp { get; init; }
+    public bool ShowVersion { get; init; }
+    public bool ShowModels { get; init; }
+
+    /// <summary>The package version, so a consumer can log what it is talking to.</summary>
+    public static string Version =>
+        typeof(SidecarOptions).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
+            .Split('+')[0] ?? "0.0.0";
 
     public static SidecarOptions Parse(string[] args)
     {
@@ -38,6 +47,12 @@ public sealed record SidecarOptions
                 case "--help" or "-h" or "/?":
                     options = options with { ShowHelp = true };
                     break;
+                case "--version":
+                    options = options with { ShowVersion = true };
+                    break;
+                case "--models":
+                    options = options with { ShowModels = true };
+                    break;
                 case "--stdio":
                     break;
                 default:
@@ -60,6 +75,8 @@ public sealed record SidecarOptions
           --prefer-local          Prefer a local model when available
           --max-concurrent <n>    Maximum concurrent requests per tool (default 1)
           --log-level <level>     trace, debug, info, warn, error (default info)
+          --models                List the models each available tool offers, as JSON, then exit
+          --version               Print the version, then exit
           --help                  Show this help
 
         Protocol: JSON-RPC 2.0, one JSON object per line.

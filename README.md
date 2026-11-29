@@ -49,6 +49,7 @@ Those belong to the consuming application.
 ## Documentation
 
 - [Documentation index](docs/index.md)
+- [Install the `hakiri` CLI](docs/install.md)
 - [Getting started](docs/getting-started.md)
 - [Tools and zero-config setup](docs/tools.md)
 - [Configuration](docs/configuration.md)

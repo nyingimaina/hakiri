@@ -42,6 +42,9 @@ public sealed record ToolStep(
 /// </summary>
 public sealed record ToolDescriptor
 {
+    /// <summary>Lists the models this tool can run, when the tool can enumerate them.</summary>
+    public Func<AiRuntimeOptions, CancellationToken, Task<IReadOnlyList<string>>>? ListModels { get; init; }
+
     public required string Id { get; init; }
     public required string Title { get; init; }
     public required string Summary { get; init; }

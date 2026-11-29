@@ -81,6 +81,7 @@ public static class ToolCatalog
                     ListsModels = true,
                 },
                 Create = options => OpenCodeRuntime.Descriptor().Create(options),
+                ListModels = OpenCodeRuntime.Descriptor().ListModels,
             },
             new ToolDescriptor
             {
@@ -151,6 +152,11 @@ public static class ToolCatalog
                     ApiKey = options.Get("apiKey") ?? Environment.GetEnvironmentVariable("OPENAI_API_KEY"),
                     Model = options.Model ?? options.Get("model") ?? "gpt-4o-mini",
                 }),
+                ListModels = (options, ct) => new OpenAiCompatibleRuntime(new OpenAiCompatibleOptions
+                {
+                    BaseUrl = options.Get("baseUrl", "https://api.openai.com/v1"),
+                    ApiKey = options.Get("apiKey") ?? Environment.GetEnvironmentVariable("OPENAI_API_KEY"),
+                }).ListModelsAsync(ct),
             },
             new ToolDescriptor
             {
@@ -180,6 +186,11 @@ public static class ToolCatalog
                     ApiKey = "ollama",
                     Model = options.Model ?? options.Get("model") ?? "llama3.2",
                 }),
+                ListModels = (options, ct) => new OpenAiCompatibleRuntime(new OpenAiCompatibleOptions
+                {
+                    BaseUrl = options.Get("baseUrl", "http://localhost:11434/v1"),
+                    ApiKey = "ollama",
+                }).ListModelsAsync(ct),
             },
         ];
     }

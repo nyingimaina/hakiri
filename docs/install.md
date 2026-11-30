@@ -4,11 +4,57 @@
 publishes a self-contained single file (no .NET runtime needed on the target) and puts it on `PATH`, so every
 project on the machine can call it by name.
 
+## Download a prebuilt build (no .NET needed)
+
+Every release carries a self-contained `hakiri` for each platform:
+
+| Platform | Asset |
+|---|---|
+| Windows x64 | `hakiri-0.3.1-setup.exe` (installer) or `hakiri-win-x64.exe` (portable) |
+| Linux x64 | `hakiri-linux-x64` |
+| Linux arm64 | `hakiri-linux-arm64` |
+| macOS Intel | `hakiri-osx-x64` |
+| macOS Apple silicon | `hakiri-osx-arm64` |
+| Any | `SHA256SUMS` |
+
+<https://github.com/nyingimaina/hakiri/releases/tag/v0.3.1>
+
+For Linux and macOS the one-liner chooses the right asset, verifies its checksum, installs to
+`~/.local/bin/hakiri` and adds that folder to your shell profile:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/nyingimaina/hakiri/master/install/install-release.sh | sh
+```
+
+Pin a version or a location with environment variables:
+
+```sh
+HAKIRI_VERSION=0.3.1 HAKIRI_PREFIX=/opt/hakiri sh install/install-release.sh
+```
+
+Or do it by hand:
+
+```sh
+curl -fsSL -o hakiri https://github.com/nyingimaina/hakiri/releases/download/v0.3.1/hakiri-linux-x64
+curl -fsSL -o SHA256SUMS https://github.com/nyingimaina/hakiri/releases/download/v0.3.1/SHA256SUMS
+grep 'hakiri-linux-x64$' SHA256SUMS | sha256sum -c -
+chmod +x hakiri && sudo mv hakiri /usr/local/bin/
+hakiri --version
+```
+
+Windows portable (no installer, no PATH change):
+
+```powershell
+curl.exe -fsSLo hakiri.exe https://github.com/nyingimaina/hakiri/releases/download/v0.3.1/hakiri-win-x64.exe
+.\hakiri.exe --version
+```
+
 ## Windows
 
 ### Installer (recommended)
 
-Run `hakiri-0.3.1-setup.exe`. It needs no administrator rights:
+Download and run `hakiri-0.3.1-setup.exe` from the
+[release page](https://github.com/nyingimaina/hakiri/releases/tag/v0.3.1). It needs no administrator rights:
 
 - installs `hakiri.exe` to `%LOCALAPPDATA%\Programs\Hakiri`
 - adds that folder to your **user** PATH (new terminals pick it up)

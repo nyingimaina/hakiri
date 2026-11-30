@@ -30,6 +30,17 @@ rules.
 
 Those belong to the consuming application.
 
+## Install
+
+| Target | How |
+|---|---|
+| .NET | `dotnet add package Hakiri --version 0.3.1` |
+| Windows | [installer](https://github.com/nyingimaina/hakiri/releases/download/v0.3.1/hakiri-0.3.1-setup.exe) (per-user, adds `hakiri` to PATH) |
+| Linux / macOS | `curl -fsSL https://raw.githubusercontent.com/nyingimaina/hakiri/master/install/install-release.sh \| sh` |
+
+Every release also carries portable single-file builds and `SHA256SUMS`. Details, including the no-.NET path and how
+to verify a download, are in [docs/install.md](docs/install.md).
+
 ## Packages
 
 | Package | Purpose |

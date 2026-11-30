@@ -6,6 +6,25 @@ project on the machine can call it by name.
 
 ## Windows
 
+### Installer (recommended)
+
+Run `hakiri-0.3.1-setup.exe`. It needs no administrator rights:
+
+- installs `hakiri.exe` to `%LOCALAPPDATA%\Programs\Hakiri`
+- adds that folder to your **user** PATH (new terminals pick it up)
+- adds an uninstaller under Settings → Apps and a Start Menu entry for the documentation
+- removes its PATH entry and its files on uninstall
+
+Silent install, for a script or an image build:
+
+```powershell
+.\hakiri-0.3.1-setup.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /TASKS=path
+```
+
+The installer is built from this repository with `installer\build.ps1` (publishes the sidecar, then runs Inno Setup).
+
+### From source
+
 ```powershell
 .\install\install.ps1
 ```

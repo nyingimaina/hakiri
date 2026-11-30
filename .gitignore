@@ -11,3 +11,6 @@ coverage/
 publish/
 
 dist/
+
+installer/staging/
+installer/Output/
